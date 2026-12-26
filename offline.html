@@ -1,0 +1,1733 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="IN PPF vs NPS Tax Calc — compare India PPF (15-yr EEE, 7.1%, ₹1.5L cap) vs NPS (80CCD(1B) ₹50k, Employer 80CCD(2) 14% under New Regime, 60% tax-free + 40% annuity) offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IN PPF vs NPS Tax Calc">
+  <meta property="og:description" content="Compare India PPF vs NPS maturity corpus and FY 2025–26 income tax savings under New and Old Regimes offline.">
+  <title>IN PPF vs NPS Tax Calc</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --nps: #a66314;
+  --nps-soft: #fbf2e1;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Noto Sans Devanagari", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--nps-soft);
+  color: var(--nps);
+  font-variant-numeric: tabular-nums;
+}
+.status-pill[data-winner="ppf"] { background: var(--accent-soft); color: var(--accent) }
+.status-pill[data-winner="tie"] { background: var(--soft); color: var(--muted) }
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.compare-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.compare-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+.dot-ppf { background: var(--accent) }
+.dot-nps { background: var(--nps) }
+
+.hero-num {
+  font-size: clamp(1.35rem, 4.8vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sub-metric {
+  font-size: 0.82rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.tax-tag {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.compare-nps .tax-tag { color: var(--nps) }
+
+.hero-foot {
+  display: grid;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere }
+.ppf-text { color: var(--accent) }
+.nps-text { color: var(--nps) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.regime-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 9px 11px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: start;
+  min-height: 52px;
+}
+.seg-btn strong { font-size: 0.9rem; line-height: 1.2 }
+.seg-btn small { font-size: 0.74rem; color: var(--muted); line-height: 1.2 }
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.seg-btn[aria-pressed="true"] small { color: #e6eee9 }
+
+.slab-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.emp-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  text-align: center;
+  flex: 1 1 auto;
+}
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.stepper button {
+  padding: 8px 10px;
+  font-weight: 600;
+  font-size: 0.86rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  min-height: 34px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.leg-item { display: inline-flex; align-items: center; gap: 4px }
+.swatch { display: inline-block; width: 12px; height: 3px; border-radius: 2px }
+.swatch-ppf { background: var(--accent) }
+.swatch-nps { background: var(--nps) }
+.swatch-nps60 { border-top: 2px dashed var(--nps); height: 0 }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 4px;
+}
+#growthSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.inspect-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.bd-cell span { font-size: 0.74rem; color: var(--muted) }
+.bd-cell strong { font-size: 0.92rem; overflow-wrap: anywhere }
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-ghost {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding-inline: 16px;
+}
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+h2 { margin: 0 }
+h3 { margin: 1rem 0 0.35rem; font-size: 0.98rem }
+p { margin-top: 0.25rem; font-size: 0.92rem; line-height: 1.5 }
+.help-section { display: grid; gap: 6px }
+.adv-group { display: grid; gap: 5px; margin-top: 4px }
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem }
+
+/* Version history */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted) }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center; font: inherit; color: inherit;
+  background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px;
+  min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast.has-action { pointer-events: auto }
+#toast:popover-open, #toast.show { opacity: 1 }
+#undoBtn {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+#undoBtn[hidden] { display: none }
+
+@media (max-width: 640px) {
+  .compare-grid,
+  .num-grid,
+  .regime-row { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .emp-row { grid-template-columns: 1fr }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">IN PPF vs NPS Tax Calc</strong>
+          <span class="region-badge" data-text="regionBadge">IN · India</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Maturity &amp; annual tax edge</span>
+        <span id="winnerPill" class="status-pill" data-winner="nps">NPS ahead</span>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-box compare-ppf">
+          <div class="compare-head">
+            <span class="dot dot-ppf" aria-hidden="true"></span>
+            <strong data-text="ppfCardTitle">PPF · 7.1% EEE</strong>
+          </div>
+          <output id="ppfMaturity" class="hero-num" dir="ltr">₹0</output>
+          <span id="ppfSub" class="sub-metric num"></span>
+          <span id="ppfTaxYear" class="tax-tag num"></span>
+        </div>
+
+        <div class="compare-box compare-nps">
+          <div class="compare-head">
+            <span class="dot dot-nps" aria-hidden="true"></span>
+            <strong id="npsCardTitle">NPS · 10.0% Tier-I</strong>
+          </div>
+          <output id="npsMaturity" class="hero-num" dir="ltr">₹0</output>
+          <span id="npsSub" class="sub-metric num"></span>
+          <span id="npsTaxYear" class="tax-tag num"></span>
+        </div>
+      </div>
+
+      <div class="hero-foot">
+        <span id="npsBreakdownLine" class="muted num"></span>
+        <span id="taxEdgeLine" class="muted num"></span>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="regimeLabel">Income tax regime (FY 2025–26)</span>
+        <div class="regime-row" role="group">
+          <button type="button" class="seg-btn" data-regime="new">
+            <strong data-text="regimeNew">New Regime</strong>
+            <small data-text="regimeNewSub">80CCD(2) 14% only</small>
+          </button>
+          <button type="button" class="seg-btn" data-regime="old">
+            <strong data-text="regimeOld">Old Regime</strong>
+            <small data-text="regimeOldSub">80C + 80CCD(1B) ₹50k + 80CCD(2)</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <span class="label" data-text="slabLabel">Marginal tax slab</span>
+          <small class="muted" data-text="slabCessNote">incl. 4% cess</small>
+        </div>
+        <div class="slab-row" role="group">
+          <button type="button" class="pill-sm" data-slab="5">5%</button>
+          <button type="button" class="pill-sm" data-slab="10">10%</button>
+          <button type="button" class="pill-sm" data-slab="15">15%</button>
+          <button type="button" class="pill-sm" data-slab="20">20%</button>
+          <button type="button" class="pill-sm" data-slab="30">30%</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="ownContrib" class="label" data-text="ownContribLabel">Own annual deposit (₹)</label>
+          <div class="stepper">
+            <button id="ownDown" type="button" aria-label="-10,000">−10k</button>
+            <input id="ownContrib" type="number" inputmode="numeric" min="5000" max="500000" step="5000" value="150000">
+            <button id="ownUp" type="button" aria-label="+10,000">+10k</button>
+          </div>
+          <input id="ownRange" type="range" min="5000" max="300000" step="5000" value="150000" aria-label="Own annual deposit slider">
+          <small id="ppfCapNote" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="basicDa" class="label" data-text="basicDaLabel">Annual Basic + DA (₹)</label>
+          <div class="stepper">
+            <button id="basicDown" type="button" aria-label="-1,00,000">−1L</button>
+            <input id="basicDa" type="number" inputmode="numeric" min="200000" max="10000000" step="50000" value="1200000">
+            <button id="basicUp" type="button" aria-label="+1,00,000">+1L</button>
+          </div>
+          <div class="emp-row" role="group">
+            <button type="button" class="pill-sm" data-emp="0" data-text="empOff">Off (0%)</button>
+            <button type="button" class="pill-sm" data-emp="10" data-text="emp10">10% Basic+DA</button>
+            <button type="button" class="pill-sm" data-emp="14" data-text="emp14">14% New Regime</button>
+          </div>
+          <small id="empContribNote" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <span class="label" data-text="yearsLabel">Investment horizon</span>
+          <div class="pill-row" role="group">
+            <button type="button" class="pill-sm" data-years="15">15y</button>
+            <button type="button" class="pill-sm" data-years="20">20y</button>
+            <button type="button" class="pill-sm" data-years="25">25y</button>
+            <button type="button" class="pill-sm" data-years="30">30y</button>
+          </div>
+          <small class="muted" data-text="ppfFixedNote">PPF fixed at 7.1% p.a. (GoI)</small>
+        </div>
+
+        <div class="field">
+          <label for="npsRate" class="label" data-text="npsRateLabel">NPS return (% p.a.)</label>
+          <div class="stepper">
+            <button id="npsRateDown" type="button" aria-label="-0.5%">−0.5%</button>
+            <input id="npsRate" type="number" inputmode="decimal" min="6" max="14" step="0.5" value="10.0">
+            <button id="npsRateUp" type="button" aria-label="+0.5%">+0.5%</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Corpus Growth Trajectory</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-ppf"></i><span data-text="legendPpf">PPF (EEE)</span></span>
+          <span class="leg-item"><i class="swatch swatch-nps"></i><span data-text="legendNps">NPS Total</span></span>
+          <span class="leg-item"><i class="swatch swatch-nps60"></i><span data-text="legendNps60">NPS 60% Free</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="growthSvg" viewBox="0 0 640 240" role="img" aria-label="PPF vs NPS corpus growth chart"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectYear" class="label" data-text="inspectYearLabel">Inspect year</label>
+        <strong id="inspectYearVal" class="num" dir="ltr">Year 15</strong>
+      </div>
+      <input id="inspectYear" type="range" min="1" max="15" step="1" value="15">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdPpf">PPF corpus (EEE)</span>
+          <strong id="bdPpf" class="num ppf-text" dir="ltr">₹0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNps60">NPS 60% tax-free</span>
+          <strong id="bdNps60" class="num nps-text" dir="ltr">₹0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNps40">NPS 40% annuity</span>
+          <strong id="bdNps40" class="num" dir="ltr">₹0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTaxDiff">Cum. tax saved (PPF / NPS)</span>
+          <strong id="bdTaxDiff" class="num" dir="ltr">₹0 / ₹0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="share" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+          <span data-text="share">Share comparison</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="advHeading">Assumptions &amp; Existing 80C</h3>
+      <div class="adv-group">
+        <span class="label" data-text="used80cLabel">Other Sec 80C already used (EPF / ELSS)</span>
+        <div class="pill-row" role="group">
+          <button type="button" class="pill-sm" data-used80c="0">₹0</button>
+          <button type="button" class="pill-sm" data-used80c="75000">₹75k</button>
+          <button type="button" class="pill-sm" data-used80c="150000">₹1.5L</button>
+        </div>
+      </div>
+      <div class="adv-group">
+        <span class="label" data-text="annuityRateLabel">NPS annuity yield assumption</span>
+        <div class="pill-row" role="group">
+          <button type="button" class="pill-sm" data-annuity="5.5">5.5%</button>
+          <button type="button" class="pill-sm" data-annuity="6">6.0%</button>
+          <button type="button" class="pill-sm" data-annuity="6.5">6.5%</button>
+        </div>
+      </div>
+      <div class="adv-group">
+        <span class="label" data-text="cessLabel">4% Health &amp; Education Cess</span>
+        <div class="pill-row" role="group">
+          <button type="button" class="pill-sm" data-cess="1" data-text="cessOn">Included (×1.04)</button>
+          <button type="button" class="pill-sm" data-cess="0" data-text="cessOff">Excluded</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Country &amp; Official Constants (IN)</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=in-nps-ppf&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class India-specific app: UI supports Hindi (hi) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "IN PPF vs NPS Tax Calc",
+    "regionBadge": "IN · India",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "heroLabel": "Maturity & annual tax edge",
+    "winnerNps": "NPS ahead by {diff}",
+    "winnerPpf": "PPF ahead by {diff}",
+    "winnerTie": "PPF & NPS tied",
+    "ppfCardTitle": "PPF · 7.1% EEE",
+    "ppfSub": "{lakhs} · 100% tax-free",
+    "ppfTaxSaved": "Tax saved: {amt}/yr",
+    "npsCardTitle": "NPS · {rate}% Tier-I",
+    "npsSub": "60% free: {lump} · 40% annuity",
+    "npsTaxSaved": "Tax saved: {amt}/yr",
+    "npsBreakdownLine": "NPS exit: 60% tax-free {lump} · 40% annuity {annuity} (≈ {pension}/mo)",
+    "taxEdgeLine": "Total tax saved ({years}y): PPF {ppfTax} vs NPS {npsTax}",
+    "regimeLabel": "Income tax regime (FY 2025–26)",
+    "regimeNew": "New Regime",
+    "regimeNewSub": "80CCD(2) 14% only",
+    "regimeOld": "Old Regime",
+    "regimeOldSub": "80C + 80CCD(1B) ₹50k + 80CCD(2)",
+    "slabLabel": "Marginal tax slab",
+    "slabCessNote": "incl. 4% cess",
+    "ownContribLabel": "Own annual deposit (₹)",
+    "ppfCapNote": "PPF receives {ppf}/yr (capped at ₹1.5L statutory limit; {excess} excluded)",
+    "ppfWithinCap": "Within ₹1.5L PPF statutory annual cap",
+    "empLabel": "Employer NPS u/s 80CCD(2)",
+    "empOff": "Off (0%)",
+    "emp10": "10% Basic+DA",
+    "emp14": "14% New Regime",
+    "basicDaLabel": "Annual Basic + DA (₹)",
+    "empContribNote": "Employer adds {amt}/yr ({pct}% of Basic+DA; {ded} deductible)",
+    "yearsLabel": "Investment horizon",
+    "npsRateLabel": "NPS return (% p.a.)",
+    "ppfFixedNote": "PPF fixed at 7.1% p.a. (GoI)",
+    "chartTitle": "Corpus Growth Trajectory",
+    "legendPpf": "PPF (EEE)",
+    "legendNps": "NPS Total",
+    "legendNps60": "NPS 60% Tax-Free",
+    "inspectYearLabel": "Inspect year",
+    "inspectYearVal": "Year {y}",
+    "bdPpf": "PPF corpus (EEE)",
+    "bdNps60": "NPS 60% tax-free",
+    "bdNps40": "NPS 40% annuity",
+    "bdTaxDiff": "Cum. tax saved (PPF / NPS)",
+    "share": "Share comparison",
+    "shareCopied": "Comparison copied to clipboard.",
+    "shareFailed": "Unable to share or copy.",
+    "reset": "Reset",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (India FY 2025–26 rules). Not official legal, tax, or financial advice.",
+    "advHeading": "Assumptions & Existing 80C",
+    "used80cLabel": "Other Sec 80C already used (EPF / ELSS)",
+    "annuityRateLabel": "NPS annuity yield assumption",
+    "cessLabel": "4% Health & Education Cess",
+    "cessOn": "Included (×1.04)",
+    "cessOff": "Excluded",
+    "regionHeading": "Applicable Country & Official Constants (IN)",
+    "regionNotice": "Built strictly for India (IN) FY 2025–2026 tax rules: PPF 15-year lock-in (5-yr block extensions), 7.1% p.a. EEE, ₹1,50,000/yr cap; NPS Tier-I 80CCD(1B) ₹50,000 (Old Regime), Employer 80CCD(2) up to 14% of Basic+DA under New Regime (10% private under Old Regime), 60% tax-free lump sum u/s 10(12A) + 40% mandatory annuity (annuity payouts taxed at post-retirement slab). For local reference only — verify with your CA or employer payroll.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "IN PPF vs NPS Tax Calc ({regime}, {slab}% slab, {years} yrs)\nOwn deposit: {own}/yr · Employer 80CCD(2): {emp}/yr\nPPF (7.1% EEE): {ppf} · Annual tax saved: {ppfTax}\nNPS ({npsRate}% Tier-I): {nps} (60% tax-free {lump}, 40% annuity ≈ {pension}/mo) · Annual tax saved: {npsTax}"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "भारत PPF बनाम NPS कर कैलकुलेटर",
+    "regionBadge": "IN · भारत",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता व नियम",
+    "close": "बंद करें",
+    "heroLabel": "परिपक्वता राशि व वार्षिक कर बचत",
+    "winnerNps": "NPS {diff} आगे",
+    "winnerPpf": "PPF {diff} आगे",
+    "winnerTie": "PPF और NPS बराबर",
+    "ppfCardTitle": "PPF · 7.1% EEE",
+    "ppfSub": "{lakhs} · 100% कर-मुक्त",
+    "ppfTaxSaved": "कर बचत: {amt}/वर्ष",
+    "npsCardTitle": "NPS · {rate}% टियर-I",
+    "npsSub": "60% कर-मुक्त: {lump} · 40% एन्युटी",
+    "npsTaxSaved": "कर बचत: {amt}/वर्ष",
+    "npsBreakdownLine": "NPS निकासी: 60% कर-मुक्त {lump} · 40% एन्युटी {annuity} (≈ {pension}/माह)",
+    "taxEdgeLine": "कुल कर बचत ({years} वर्ष): PPF {ppfTax} बनाम NPS {npsTax}",
+    "regimeLabel": "आयकर व्यवस्था (FY 2025–26)",
+    "regimeNew": "नई व्यवस्था (New)",
+    "regimeNewSub": "केवल 80CCD(2) 14%",
+    "regimeOld": "पुरानी व्यवस्था (Old)",
+    "regimeOldSub": "80C + 80CCD(1B) ₹50k + 80CCD(2)",
+    "slabLabel": "अधिकतम कर स्लैब",
+    "slabCessNote": "4% सेस सहित",
+    "ownContribLabel": "स्वयं का वार्षिक निवेश (₹)",
+    "ppfCapNote": "PPF में {ppf}/वर्ष (₹1.5 लाख कानूनी सीमा; {excess} अतिरिक्त बाहर)",
+    "ppfWithinCap": "₹1.5 लाख वार्षिक PPF सीमा के भीतर",
+    "empLabel": "नियोक्ता NPS (धारा 80CCD(2))",
+    "empOff": "बंद (0%)",
+    "emp10": "10% Basic+DA",
+    "emp14": "14% नई व्यवस्था",
+    "basicDaLabel": "वार्षिक Basic + DA (₹)",
+    "empContribNote": "नियोक्ता योगदान {amt}/वर्ष (Basic+DA का {pct}%; {ded} कर-मुक्त)",
+    "yearsLabel": "निवेश अवधि",
+    "npsRateLabel": "NPS अनुमानित रिटर्न (%)",
+    "ppfFixedNote": "PPF दर 7.1% वार्षिक तय (भारत सरकार)",
+    "chartTitle": "कोष वृद्धि तुलना ग्राफ़",
+    "legendPpf": "PPF (EEE)",
+    "legendNps": "NPS कुल",
+    "legendNps60": "NPS 60% कर-मुक्त",
+    "inspectYearLabel": "वर्ष देखें",
+    "inspectYearVal": "वर्ष {y}",
+    "bdPpf": "PPF कोष (EEE)",
+    "bdNps60": "NPS 60% कर-मुक्त",
+    "bdNps40": "NPS 40% एन्युटी",
+    "bdTaxDiff": "कुल कर बचत (PPF / NPS)",
+    "share": "तुलना शेयर करें",
+    "shareCopied": "तुलना क्लिपबोर्ड पर कॉपी हो गई।",
+    "shareFailed": "शेयर या कॉपी नहीं हो सका।",
+    "reset": "रीसेट",
+    "resetDone": "इनपुट रीसेट हो गए।",
+    "undo": "पूर्ववत करें",
+    "disclaimerShort": "केवल स्थानीय अनुमान हेतु (भारत FY 2025–26 नियम)। आधिकारिक कर, कानूनी या वित्तीय सलाह नहीं।",
+    "advHeading": "अतिरिक्त मान्यताएँ व मौजूदा 80C",
+    "used80cLabel": "अन्य धारा 80C उपयोग (EPF / ELSS)",
+    "annuityRateLabel": "NPS एन्युटी ब्याज दर अनुमान",
+    "cessLabel": "4% स्वास्थ्य व शिक्षा उपकर (Cess)",
+    "cessOn": "शामिल (×1.04)",
+    "cessOff": "शामिल नहीं",
+    "regionHeading": "लागू देश व आधिकारिक नियम (भारत / IN)",
+    "regionNotice": "यह टूल विशेष रूप से भारत (IN) FY 2025–2026 नियमों के लिए है: PPF 15-वर्ष लॉक-इन (5-वर्ष विस्तार), 7.1% EEE, ₹1,50,000/वर्ष सीमा; NPS टियर-I 80CCD(1B) ₹50,000 (पुरानी व्यवस्था), नियोक्ता 80CCD(2) नई व्यवस्था में Basic+DA का 14% तक (पुरानी निजी व्यवस्था में 10%), 60% एकमुश्त कर-मुक्त u/s 10(12A) + 40% अनिवार्य एन्युटी (पेंशन स्लैब अनुसार करयोग्य)। केवल स्थानीय अनुमान के लिए — सटीक गणना हेतु CA या पेरोल से पुष्टि करें।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "moreAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलेगा)",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "summaryTemplate": "भारत PPF बनाम NPS कर तुलना ({regime}, {slab}% स्लैब, {years} वर्ष)\nस्वयं का निवेश: {own}/वर्ष · नियोक्ता 80CCD(2): {emp}/वर्ष\nPPF (7.1% EEE): {ppf} · वार्षिक कर बचत: {ppfTax}\nNPS ({npsRate}% टियर-I): {nps} (60% कर-मुक्त {lump}, 40% एन्युटी ≈ {pension}/माह) · वार्षिक कर बचत: {npsTax}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// India PPF vs NPS Retirement & Tax Savings Engine (FY 2025-2026 / AY 2026-27)
+// All monetary amounts are in Indian Rupees (INR).
+const PPF_RATE = 7.1;
+const PPF_ANNUAL_CAP = 150000;
+const SEC_80C_CAP = 150000;
+const NPS_80CCD1B_CAP = 50000;
+const NPS_80CCD2_CAP_NEW = 14;
+const NPS_80CCD2_CAP_OLD = 10;
+const NPS_LUMPSUM_RATIO = 0.60;
+const NPS_ANNUITY_RATIO = 0.40;
+
+const VALID_SLABS = [0, 5, 10, 15, 20, 30];
+const VALID_EMP_PCT = [0, 10, 14];
+const VALID_YEARS = [15, 20, 25, 30];
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(input = {}) {
+  const regime = input.regime === 'old' ? 'old' : 'new';
+  const rawSlab = Number(input.slabPct);
+  const slabPct = VALID_SLABS.includes(rawSlab) ? rawSlab : 30;
+  const ownContrib = Math.round(clampNumber(input.ownContrib, 5000, 500000, 150000));
+  const rawEmp = Number(input.empPct);
+  const empPct = VALID_EMP_PCT.includes(rawEmp) ? rawEmp : 14;
+  const basicDa = Math.round(clampNumber(input.basicDa, 200000, 10000000, 1200000));
+  const rawYears = Number(input.years);
+  const years = VALID_YEARS.includes(rawYears) ? rawYears : 15;
+  const npsRate = Math.round(clampNumber(input.npsRate, 6.0, 14.0, 10.0) * 10) / 10;
+  const annuityRate = Math.round(clampNumber(input.annuityRate, 4.0, 9.0, 6.0) * 10) / 10;
+  const used80C = Math.round(clampNumber(input.used80C, 0, SEC_80C_CAP, 0));
+  const includeCess = input.includeCess !== false;
+  const inspectYear = Math.round(clampNumber(input.inspectYear, 1, years, years));
+  return {
+    regime,
+    slabPct,
+    ownContrib,
+    empPct,
+    basicDa,
+    years,
+    npsRate,
+    annuityRate,
+    used80C,
+    includeCess,
+    inspectYear
+  };
+}
+
+function computeComparison(input = {}) {
+  const cfg = normalizeConfig(input);
+  const effRate = (cfg.slabPct / 100) * (cfg.includeCess ? 1.04 : 1);
+
+  // PPF statutory rules: Rs 1.5L/year cap, 7.1% GoI rate, EEE
+  const ppfAnnualDeposit = Math.min(cfg.ownContrib, PPF_ANNUAL_CAP);
+  const ppfExcessIgnored = Math.max(0, cfg.ownContrib - PPF_ANNUAL_CAP);
+
+  // NPS contributions: own + employer 80CCD(2) (% of Basic + DA)
+  const npsEmpDeposit = Math.round(cfg.basicDa * (cfg.empPct / 100));
+  const npsAnnualDeposit = cfg.ownContrib + npsEmpDeposit;
+
+  // Annual income tax deduction computation
+  let ppfDeductible = 0;
+  let npsOwn80CCD1 = 0;
+  let npsOwn80CCD1B = 0;
+  let npsEmp80CCD2 = 0;
+
+  if (cfg.regime === 'new') {
+    // New Tax Regime (FY 2025-26): 80C and 80CCD(1B) disallowed; 80CCD(2) up to 14% allowed
+    const empCap = Math.round(cfg.basicDa * (NPS_80CCD2_CAP_NEW / 100));
+    npsEmp80CCD2 = Math.min(npsEmpDeposit, empCap);
+  } else {
+    // Old Tax Regime: 80C (Rs 1.5L shared), 80CCD(1B) (Rs 50k exclusive), 80CCD(2) (10% private)
+    const rem80C = Math.max(0, SEC_80C_CAP - cfg.used80C);
+    ppfDeductible = Math.min(ppfAnnualDeposit, rem80C);
+    npsOwn80CCD1 = Math.min(cfg.ownContrib, rem80C);
+    npsOwn80CCD1B = Math.min(Math.max(0, cfg.ownContrib - npsOwn80CCD1), NPS_80CCD1B_CAP);
+    const empCap = Math.round(cfg.basicDa * (NPS_80CCD2_CAP_OLD / 100));
+    npsEmp80CCD2 = Math.min(npsEmpDeposit, empCap);
+  }
+
+  const ppfAnnualTaxSaved = Math.round(ppfDeductible * effRate);
+  const npsDeductible = npsOwn80CCD1 + npsOwn80CCD1B + npsEmp80CCD2;
+  const npsAnnualTaxSaved = Math.round(npsDeductible * effRate);
+
+  // Year-by-year compounding (annual compounding at start-of-year contribution)
+  const series = [];
+  let ppfBal = 0;
+  let npsBal = 0;
+  const ppfMult = 1 + PPF_RATE / 100;
+  const npsMult = 1 + cfg.npsRate / 100;
+
+  for (let y = 1; y <= cfg.years; y++) {
+    ppfBal = (ppfBal + ppfAnnualDeposit) * ppfMult;
+    npsBal = (npsBal + npsAnnualDeposit) * npsMult;
+
+    const ppfCorpus = Math.round(ppfBal);
+    const npsCorpus = Math.round(npsBal);
+    const npsLumpSum60 = Math.round(npsCorpus * NPS_LUMPSUM_RATIO);
+    const npsAnnuity40 = npsCorpus - npsLumpSum60;
+    const npsMonthlyPension = Math.round((npsAnnuity40 * (cfg.annuityRate / 100)) / 12);
+
+    series.push({
+      year: y,
+      ppfInvested: ppfAnnualDeposit * y,
+      ppfCorpus,
+      ppfTaxSavedCum: ppfAnnualTaxSaved * y,
+      npsInvested: npsAnnualDeposit * y,
+      npsCorpus,
+      npsLumpSum60,
+      npsAnnuity40,
+      npsMonthlyPension,
+      npsTaxSavedCum: npsAnnualTaxSaved * y
+    });
+  }
+
+  const finalPoint = series[series.length - 1];
+  const inspectedPoint = series[cfg.inspectYear - 1] || finalPoint;
+  const corpusDiff = finalPoint.npsCorpus - finalPoint.ppfCorpus;
+  const winner = corpusDiff > 0 ? 'nps' : corpusDiff < 0 ? 'ppf' : 'tie';
+
+  return {
+    config: cfg,
+    effRate,
+    ppfAnnualDeposit,
+    ppfExcessIgnored,
+    npsEmpDeposit,
+    npsAnnualDeposit,
+    ppfDeductible,
+    npsOwn80CCD1,
+    npsOwn80CCD1B,
+    npsEmp80CCD2,
+    npsDeductible,
+    ppfAnnualTaxSaved,
+    npsAnnualTaxSaved,
+    series,
+    finalPoint,
+    inspectedPoint,
+    corpusDiff,
+    winner
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    PPF_RATE,
+    PPF_ANNUAL_CAP,
+    SEC_80C_CAP,
+    NPS_80CCD1B_CAP,
+    NPS_80CCD2_CAP_NEW,
+    NPS_80CCD2_CAP_OLD,
+    NPS_LUMPSUM_RATIO,
+    NPS_ANNUITY_RATIO,
+    normalizeConfig,
+    computeComparison
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'in-nps-ppf.language';
+const stateKey = 'in-nps-ppf.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  regime: 'new',
+  slabPct: 30,
+  ownContrib: 150000,
+  empPct: 14,
+  basicDa: 1200000,
+  years: 15,
+  npsRate: 10.0,
+  annuityRate: 6.0,
+  used80C: 0,
+  includeCess: true,
+  inspectYear: 15
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private browsing restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatINR(amount) {
+  return '₹' + Math.round(amount).toLocaleString('en-IN');
+}
+
+function formatCompactINR(amount) {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? '−' : '';
+  if (abs >= 10000000) return sign + '₹' + (abs / 10000000).toFixed(2) + ' Cr';
+  if (abs >= 100000) return sign + '₹' + (abs / 100000).toFixed(2) + ' L';
+  return sign + '₹' + Math.round(abs).toLocaleString('en-IN');
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'in-nps-ppf', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(result) {
+  const svg = el('growthSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 240;
+  const pad = { top: 20, right: 20, bottom: 28, left: 62 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const { series, config } = result;
+  const maxVal = Math.max(
+    100000,
+    ...series.map(p => Math.max(p.ppfCorpus, p.npsCorpus))
+  ) * 1.08;
+
+  const xOf = yr => pad.left + (yr / config.years) * plotW;
+  const yOf = val => pad.top + (1 - Math.min(maxVal, Math.max(0, val)) / maxVal) * plotH;
+
+  const nodes = [];
+
+  // Horizontal gridlines (4 ticks)
+  for (let i = 0; i <= 4; i++) {
+    const val = (maxVal * i) / 4;
+    const y = yOf(val);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, i === 0 ? '₹0' : formatCompactINR(val)));
+  }
+
+  // X-axis year ticks
+  const stepYr = config.years <= 15 ? 3 : 5;
+  for (let yr = 0; yr <= config.years; yr += stepYr) {
+    nodes.push(svgEl('text', {
+      x: xOf(yr), y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
+    }, 'Y' + yr));
+  }
+
+  const ptsPpf = ['0,' + yOf(0).toFixed(1).replace(/^/, xOf(0).toFixed(1) + ',').replace(/^([^,]+,[^,]+),.*$/, '$1')];
+  const ppfPoints = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
+  const npsPoints = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
+  const nps60Points = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
+
+  for (const pt of series) {
+    const x = xOf(pt.year).toFixed(1);
+    ppfPoints.push(`${x},${yOf(pt.ppfCorpus).toFixed(1)}`);
+    npsPoints.push(`${x},${yOf(pt.npsCorpus).toFixed(1)}`);
+    nps60Points.push(`${x},${yOf(pt.npsLumpSum60).toFixed(1)}`);
+  }
+  void ptsPpf;
+
+  // NPS 60% tax-free dashed curve
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#a66314', 'stroke-width': 1.6,
+    'stroke-dasharray': '5 4', 'stroke-opacity': 0.75,
+    'stroke-linejoin': 'round', points: nps60Points.join(' ')
+  }));
+
+  // NPS total corpus curve
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#a66314', 'stroke-width': 2.6,
+    'stroke-linejoin': 'round', points: npsPoints.join(' ')
+  }));
+
+  // PPF EEE curve
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.6,
+    'stroke-linejoin': 'round', points: ppfPoints.join(' ')
+  }));
+
+  // Inspected year marker
+  const insp = result.inspectedPoint;
+  const ix = xOf(insp.year);
+  nodes.push(svgEl('line', {
+    x1: ix, y1: pad.top, x2: ix, y2: H - pad.bottom,
+    stroke: '#252f28', 'stroke-width': 1, 'stroke-opacity': 0.35
+  }));
+  nodes.push(svgEl('circle', {
+    cx: ix, cy: yOf(insp.npsCorpus), r: 5.5,
+    fill: '#fffef9', stroke: '#a66314', 'stroke-width': 2.5
+  }));
+  nodes.push(svgEl('circle', {
+    cx: ix, cy: yOf(insp.ppfCorpus), r: 5.5,
+    fill: '#fffef9', stroke: '#2f5746', 'stroke-width': 2.5
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = computeComparison(state);
+  state = res.config;
+
+  // Winner pill
+  const pill = el('winnerPill');
+  pill.dataset.winner = res.winner;
+  if (res.winner === 'nps') {
+    pill.textContent = t.winnerNps.replace('{diff}', formatCompactINR(res.corpusDiff));
+  } else if (res.winner === 'ppf') {
+    pill.textContent = t.winnerPpf.replace('{diff}', formatCompactINR(-res.corpusDiff));
+  } else {
+    pill.textContent = t.winnerTie;
+  }
+
+  // Hero cards
+  const fin = res.finalPoint;
+  el('ppfMaturity').textContent = formatINR(fin.ppfCorpus);
+  el('ppfSub').textContent = t.ppfSub.replace('{lakhs}', formatCompactINR(fin.ppfCorpus));
+  el('ppfTaxYear').textContent = t.ppfTaxSaved.replace('{amt}', formatINR(res.ppfAnnualTaxSaved));
+
+  el('npsCardTitle').textContent = t.npsCardTitle.replace('{rate}', state.npsRate.toFixed(1));
+  el('npsMaturity').textContent = formatINR(fin.npsCorpus);
+  el('npsSub').textContent = t.npsSub.replace('{lump}', formatCompactINR(fin.npsLumpSum60));
+  el('npsTaxYear').textContent = t.npsTaxSaved.replace('{amt}', formatINR(res.npsAnnualTaxSaved));
+
+  el('npsBreakdownLine').textContent = t.npsBreakdownLine
+    .replace('{lump}', formatCompactINR(fin.npsLumpSum60))
+    .replace('{annuity}', formatCompactINR(fin.npsAnnuity40))
+    .replace('{pension}', formatINR(fin.npsMonthlyPension));
+  el('taxEdgeLine').textContent = t.taxEdgeLine
+    .replace('{years}', String(state.years))
+    .replace('{ppfTax}', formatCompactINR(fin.ppfTaxSavedCum))
+    .replace('{npsTax}', formatCompactINR(fin.npsTaxSavedCum));
+
+  // Toggle buttons pressed states
+  for (const btn of document.querySelectorAll('[data-regime]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.regime === state.regime));
+  }
+  for (const btn of document.querySelectorAll('[data-slab]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.slab) === state.slabPct));
+  }
+  for (const btn of document.querySelectorAll('[data-emp]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.emp) === state.empPct));
+  }
+  for (const btn of document.querySelectorAll('[data-years]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.years) === state.years));
+  }
+  for (const btn of document.querySelectorAll('[data-used80c]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.used80c) === state.used80C));
+  }
+  for (const btn of document.querySelectorAll('[data-annuity]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.annuity) === state.annuityRate));
+  }
+  for (const btn of document.querySelectorAll('[data-cess]')) {
+    btn.setAttribute('aria-pressed', String((btn.dataset.cess === '1') === state.includeCess));
+  }
+
+  // Numeric inputs sync
+  if (document.activeElement !== el('ownContrib')) el('ownContrib').value = String(state.ownContrib);
+  el('ownRange').value = String(Math.min(300000, state.ownContrib));
+  if (res.ppfExcessIgnored > 0) {
+    el('ppfCapNote').textContent = t.ppfCapNote
+      .replace('{ppf}', formatINR(res.ppfAnnualDeposit))
+      .replace('{excess}', formatINR(res.ppfExcessIgnored));
+  } else {
+    el('ppfCapNote').textContent = t.ppfWithinCap;
+  }
+
+  if (document.activeElement !== el('basicDa')) el('basicDa').value = String(state.basicDa);
+  el('empContribNote').textContent = t.empContribNote
+    .replace('{amt}', formatINR(res.npsEmpDeposit))
+    .replace('{pct}', String(state.empPct))
+    .replace('{ded}', formatINR(res.npsEmp80CCD2));
+
+  if (document.activeElement !== el('npsRate')) el('npsRate').value = state.npsRate.toFixed(1);
+
+  // Inspector & breakdown
+  const inspInput = el('inspectYear');
+  inspInput.max = String(state.years);
+  inspInput.value = String(state.inspectYear);
+  el('inspectYearVal').textContent = t.inspectYearVal.replace('{y}', String(state.inspectYear));
+
+  const insp = res.inspectedPoint;
+  el('bdPpf').textContent = formatCompactINR(insp.ppfCorpus);
+  el('bdNps60').textContent = formatCompactINR(insp.npsLumpSum60);
+  el('bdNps40').textContent = formatCompactINR(insp.npsAnnuity40);
+  el('bdTaxDiff').textContent = formatCompactINR(insp.ppfTaxSavedCum) + ' / ' + formatCompactINR(insp.npsTaxSavedCum);
+
+  renderChart(res);
+}
+
+function updateState(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+for (const btn of document.querySelectorAll('[data-regime]')) {
+  btn.onclick = () => updateState({ regime: btn.dataset.regime });
+}
+for (const btn of document.querySelectorAll('[data-slab]')) {
+  btn.onclick = () => updateState({ slabPct: Number(btn.dataset.slab) });
+}
+for (const btn of document.querySelectorAll('[data-emp]')) {
+  btn.onclick = () => updateState({ empPct: Number(btn.dataset.emp) });
+}
+for (const btn of document.querySelectorAll('[data-years]')) {
+  btn.onclick = () => {
+    const nextY = Number(btn.dataset.years);
+    updateState({ years: nextY, inspectYear: nextY });
+  };
+}
+for (const btn of document.querySelectorAll('[data-used80c]')) {
+  btn.onclick = () => updateState({ used80C: Number(btn.dataset.used80c) });
+}
+for (const btn of document.querySelectorAll('[data-annuity]')) {
+  btn.onclick = () => updateState({ annuityRate: Number(btn.dataset.annuity) });
+}
+for (const btn of document.querySelectorAll('[data-cess]')) {
+  btn.onclick = () => updateState({ includeCess: btn.dataset.cess === '1' });
+}
+
+el('ownDown').onclick = () => updateState({ ownContrib: state.ownContrib - 10000 });
+el('ownUp').onclick = () => updateState({ ownContrib: state.ownContrib + 10000 });
+el('ownContrib').oninput = () => {
+  const v = Number(el('ownContrib').value);
+  if (Number.isFinite(v) && v >= 5000) updateState({ ownContrib: v });
+};
+el('ownContrib').onblur = () => { el('ownContrib').value = String(state.ownContrib); };
+el('ownRange').oninput = () => updateState({ ownContrib: Number(el('ownRange').value) });
+
+el('basicDown').onclick = () => updateState({ basicDa: state.basicDa - 100000 });
+el('basicUp').onclick = () => updateState({ basicDa: state.basicDa + 100000 });
+el('basicDa').oninput = () => {
+  const v = Number(el('basicDa').value);
+  if (Number.isFinite(v) && v >= 200000) updateState({ basicDa: v });
+};
+el('basicDa').onblur = () => { el('basicDa').value = String(state.basicDa); };
+
+el('npsRateDown').onclick = () => updateState({ npsRate: state.npsRate - 0.5 });
+el('npsRateUp').onclick = () => updateState({ npsRate: state.npsRate + 0.5 });
+el('npsRate').oninput = () => {
+  const v = Number(el('npsRate').value);
+  if (Number.isFinite(v) && v >= 6) updateState({ npsRate: v });
+};
+el('npsRate').onblur = () => { el('npsRate').value = state.npsRate.toFixed(1); };
+
+el('inspectYear').oninput = () => updateState({ inspectYear: Number(el('inspectYear').value) });
+
+function scrubSvg(clientX) {
+  const svg = el('growthSvg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const svgX = ((clientX - rect.left) / rect.width) * 640;
+  const frac = Math.max(0, Math.min(1, (svgX - 62) / (640 - 62 - 20)));
+  const yr = Math.max(1, Math.min(state.years, Math.round(frac * state.years)));
+  updateState({ inspectYear: yr });
+}
+el('growthSvg').addEventListener('pointerdown', e => scrubSvg(e.clientX));
+
+el('share').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = computeComparison(state);
+  const fin = res.finalPoint;
+  const regimeLabel = state.regime === 'new' ? t.regimeNew : t.regimeOld;
+  const summary = t.summaryTemplate
+    .replace('{regime}', regimeLabel)
+    .replace('{slab}', String(state.slabPct))
+    .replace('{years}', String(state.years))
+    .replace('{own}', formatINR(state.ownContrib))
+    .replace('{emp}', formatINR(res.npsEmpDeposit))
+    .replace('{ppf}', formatCompactINR(fin.ppfCorpus))
+    .replace('{ppfTax}', formatINR(res.ppfAnnualTaxSaved))
+    .replace('{npsRate}', state.npsRate.toFixed(1))
+    .replace('{nps}', formatCompactINR(fin.npsCorpus))
+    .replace('{lump}', formatCompactINR(fin.npsLumpSum60))
+    .replace('{pension}', formatINR(fin.npsMonthlyPension))
+    .replace('{npsTax}', formatINR(res.npsAnnualTaxSaved));
+  const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+  const payload = url ? `${summary}\n${url}` : summary;
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(url ? { title: t.appTitle, text: summary, url } : { title: t.appTitle, text: summary });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(payload);
+      showToast(t.shareCopied);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = payload;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.shareCopied : t.shareFailed);
+  } catch {
+    showToast(t.shareFailed);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>

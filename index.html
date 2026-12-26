@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="IN PPF vs NPS Tax Calc — compare India PPF (15-yr EEE, 7.1%, ₹1.5L cap) vs NPS (80CCD(1B) ₹50k, Employer 80CCD(2) 14% under New Regime, 60% tax-free + 40% annuity) offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IN PPF vs NPS Tax Calc">
+  <meta property="og:description" content="Compare India PPF vs NPS maturity corpus and FY 2025–26 income tax savings under New and Old Regimes offline.">
+  <title>IN PPF vs NPS Tax Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">IN PPF vs NPS Tax Calc</strong>
+          <span class="region-badge" data-text="regionBadge">IN · India</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Maturity &amp; annual tax edge</span>
+        <span id="winnerPill" class="status-pill" data-winner="nps">NPS ahead</span>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-box compare-ppf">
+          <div class="compare-head">
+            <span class="dot dot-ppf" aria-hidden="true"></span>
+            <strong data-text="ppfCardTitle">PPF · 7.1% EEE</strong>
+          </div>
+          <output id="ppfMaturity" class="hero-num" dir="ltr">₹0</output>
+          <span id="ppfSub" class="sub-metric num"></span>
+          <span id="ppfTaxYear" class="tax-tag num"></span>
+        </div>
+
+        <div class="compare-box compare-nps">
+          <div class="compare-head">
+            <span class="dot dot-nps" aria-hidden="true"></span>
+            <strong id="npsCardTitle">NPS · 10.0% Tier-I</strong>
+          </div>
+          <output id="npsMaturity" class="hero-num" dir="ltr">₹0</output>
+          <span id="npsSub" class="sub-metric num"></span>
+          <span id="npsTaxYear" class="tax-tag num"></span>
+        </div>
+      </div>
+
+      <div class="hero-foot">
+        <span id="npsBreakdownLine" class="muted num"></span>
+        <span id="taxEdgeLine" class="muted num"></span>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="regimeLabel">Income tax regime (FY 2025–26)</span>
+        <div class="regime-row" role="group">
+          <button type="button" class="seg-btn" data-regime="new">
+            <strong data-text="regimeNew">New Regime</strong>
+            <small data-text="regimeNewSub">80CCD(2) 14% only</small>
+          </button>
+          <button type="button" class="seg-btn" data-regime="old">
+            <strong data-text="regimeOld">Old Regime</strong>
+            <small data-text="regimeOldSub">80C + 80CCD(1B) ₹50k + 80CCD(2)</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <span class="label" data-text="slabLabel">Marginal tax slab</span>
+          <small class="muted" data-text="slabCessNote">incl. 4% cess</small>
+        </div>
+        <div class="slab-row" role="group">
+          <button type="button" class="pill-sm" data-slab="5">5%</button>
+          <button type="button" class="pill-sm" data-slab="10">10%</button>
+          <button type="button" class="pill-sm" data-slab="15">15%</button>
+          <button type="button" class="pill-sm" data-slab="20">20%</button>
+          <button type="button" class="pill-sm" data-slab="30">30%</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="ownContrib" class="label" data-text="ownContribLabel">Own annual deposit (₹)</label>
+          <div class="stepper">
+            <button id="ownDown" type="button" aria-label="-10,000">−10k</button>
+            <input id="ownContrib" type="number" inputmode="numeric" min="5000" max="500000" step="5000" value="150000">
+            <button id="ownUp" type="button" aria-label="+10,000">+10k</button>
+          </div>
+          <input id="ownRange" type="range" min="5000" max="300000" step="5000" value="150000" aria-label="Own annual deposit slider">
+          <small id="ppfCapNote" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="basicDa" class="label" data-text="basicDaLabel">Annual Basic + DA (₹)</label>
+          <div class="stepper">
+            <button id="basicDown" type="button" aria-label="-1,00,000">−1L</button>
+            <input id="basicDa" type="number" inputmode="numeric" min="200000" max="10000000" step="50000" value="1200000">
+            <button id="basicUp" type="button" aria-label="+1,00,000">+1L</button>
+          </div>
+          <div class="emp-row" role="group">
+            <button type="button" class="pill-sm" data-emp="0" data-text="empOff">Off (0%)</button>
+            <button type="button" class="pill-sm" data-emp="10" data-text="emp10">10% Basic+DA</button>
+            <button type="button" class="pill-sm" data-emp="14" data-text="emp14">14% New Regime</button>
+          </div>
+          <small id="empContribNote" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <span class="label" data-text="yearsLabel">Investment horizon</span>
+          <div class="pill-row" role="group">
+            <button type="button" class="pill-sm" data-years="15">15y</button>
+            <button type="button" class="pill-sm" data-years="20">20y</button>
+            <button type="button" class="pill-sm" data-years="25">25y</button>
+            <button type="button" class="pill-sm" data-years="30">30y</button>
+          </div>
+          <small class="muted" data-text="ppfFixedNote">PPF fixed at 7.1% p.a. (GoI)</small>
+        </div>
+
+        <div class="field">
+          <label for="npsRate" class="label" data-text="npsRateLabel">NPS return (% p.a.)</label>
+          <div class="stepper">
+            <button id="npsRateDown" type="button" aria-label="-0.5%">−0.5%</button>
+            <input id="npsRate" type="number" inputmode="decimal" min="6" max="14" step="0.5" value="10.0">
+            <button id="npsRateUp" type="button" aria-label="+0.5%">+0.5%</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Corpus Growth Trajectory</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-ppf"></i><span data-text="legendPpf">PPF (EEE)</span></span>
+          <span class="leg-item"><i class="swatch swatch-nps"></i><span data-text="legendNps">NPS Total</span></span>
+          <span class="leg-item"><i class="swatch swatch-nps60"></i><span data-text="legendNps60">NPS 60% Free</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="growthSvg" viewBox="0 0 640 240" role="img" aria-label="PPF vs NPS corpus growth chart"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectYear" class="label" data-text="inspectYearLabel">Inspect year</label>
+        <strong id="inspectYearVal" class="num" dir="ltr">Year 15</strong>
+      </div>
+      <input id="inspectYear" type="range" min="1" max="15" step="1" value="15">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdPpf">PPF corpus (EEE)</span>
+          <strong id="bdPpf" class="num ppf-text" dir="ltr">₹0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNps60">NPS 60% tax-free</span>
+          <strong id="bdNps60" class="num nps-text" dir="ltr">₹0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNps40">NPS 40% annuity</span>
+          <strong id="bdNps40" class="num" dir="ltr">₹0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTaxDiff">Cum. tax saved (PPF / NPS)</span>
+          <strong id="bdTaxDiff" class="num" dir="ltr">₹0 / ₹0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="share" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+          <span data-text="share">Share comparison</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="advHeading">Assumptions &amp; Existing 80C</h3>
+      <div class="adv-group">
+        <span class="label" data-text="used80cLabel">Other Sec 80C already used (EPF / ELSS)</span>
+        <div class="pill-row" role="group">
+          <button type="button" class="pill-sm" data-used80c="0">₹0</button>
+          <button type="button" class="pill-sm" data-used80c="75000">₹75k</button>
+          <button type="button" class="pill-sm" data-used80c="150000">₹1.5L</button>
+        </div>
+      </div>
+      <div class="adv-group">
+        <span class="label" data-text="annuityRateLabel">NPS annuity yield assumption</span>
+        <div class="pill-row" role="group">
+          <button type="button" class="pill-sm" data-annuity="5.5">5.5%</button>
+          <button type="button" class="pill-sm" data-annuity="6">6.0%</button>
+          <button type="button" class="pill-sm" data-annuity="6.5">6.5%</button>
+        </div>
+      </div>
+      <div class="adv-group">
+        <span class="label" data-text="cessLabel">4% Health &amp; Education Cess</span>
+        <div class="pill-row" role="group">
+          <button type="button" class="pill-sm" data-cess="1" data-text="cessOn">Included (×1.04)</button>
+          <button type="button" class="pill-sm" data-cess="0" data-text="cessOff">Excluded</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Country &amp; Official Constants (IN)</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="in-nps-ppf.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=in-nps-ppf&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>

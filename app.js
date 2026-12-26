@@ -1,0 +1,501 @@
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'in-nps-ppf.language';
+const stateKey = 'in-nps-ppf.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  regime: 'new',
+  slabPct: 30,
+  ownContrib: 150000,
+  empPct: 14,
+  basicDa: 1200000,
+  years: 15,
+  npsRate: 10.0,
+  annuityRate: 6.0,
+  used80C: 0,
+  includeCess: true,
+  inspectYear: 15
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private browsing restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatINR(amount) {
+  return '₹' + Math.round(amount).toLocaleString('en-IN');
+}
+
+function formatCompactINR(amount) {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? '−' : '';
+  if (abs >= 10000000) return sign + '₹' + (abs / 10000000).toFixed(2) + ' Cr';
+  if (abs >= 100000) return sign + '₹' + (abs / 100000).toFixed(2) + ' L';
+  return sign + '₹' + Math.round(abs).toLocaleString('en-IN');
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'in-nps-ppf', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(result) {
+  const svg = el('growthSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 240;
+  const pad = { top: 20, right: 20, bottom: 28, left: 62 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const { series, config } = result;
+  const maxVal = Math.max(
+    100000,
+    ...series.map(p => Math.max(p.ppfCorpus, p.npsCorpus))
+  ) * 1.08;
+
+  const xOf = yr => pad.left + (yr / config.years) * plotW;
+  const yOf = val => pad.top + (1 - Math.min(maxVal, Math.max(0, val)) / maxVal) * plotH;
+
+  const nodes = [];
+
+  // Horizontal gridlines (4 ticks)
+  for (let i = 0; i <= 4; i++) {
+    const val = (maxVal * i) / 4;
+    const y = yOf(val);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, i === 0 ? '₹0' : formatCompactINR(val)));
+  }
+
+  // X-axis year ticks
+  const stepYr = config.years <= 15 ? 3 : 5;
+  for (let yr = 0; yr <= config.years; yr += stepYr) {
+    nodes.push(svgEl('text', {
+      x: xOf(yr), y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
+    }, 'Y' + yr));
+  }
+
+  const ptsPpf = ['0,' + yOf(0).toFixed(1).replace(/^/, xOf(0).toFixed(1) + ',').replace(/^([^,]+,[^,]+),.*$/, '$1')];
+  const ppfPoints = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
+  const npsPoints = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
+  const nps60Points = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
+
+  for (const pt of series) {
+    const x = xOf(pt.year).toFixed(1);
+    ppfPoints.push(`${x},${yOf(pt.ppfCorpus).toFixed(1)}`);
+    npsPoints.push(`${x},${yOf(pt.npsCorpus).toFixed(1)}`);
+    nps60Points.push(`${x},${yOf(pt.npsLumpSum60).toFixed(1)}`);
+  }
+  void ptsPpf;
+
+  // NPS 60% tax-free dashed curve
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#a66314', 'stroke-width': 1.6,
+    'stroke-dasharray': '5 4', 'stroke-opacity': 0.75,
+    'stroke-linejoin': 'round', points: nps60Points.join(' ')
+  }));
+
+  // NPS total corpus curve
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#a66314', 'stroke-width': 2.6,
+    'stroke-linejoin': 'round', points: npsPoints.join(' ')
+  }));
+
+  // PPF EEE curve
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.6,
+    'stroke-linejoin': 'round', points: ppfPoints.join(' ')
+  }));
+
+  // Inspected year marker
+  const insp = result.inspectedPoint;
+  const ix = xOf(insp.year);
+  nodes.push(svgEl('line', {
+    x1: ix, y1: pad.top, x2: ix, y2: H - pad.bottom,
+    stroke: '#252f28', 'stroke-width': 1, 'stroke-opacity': 0.35
+  }));
+  nodes.push(svgEl('circle', {
+    cx: ix, cy: yOf(insp.npsCorpus), r: 5.5,
+    fill: '#fffef9', stroke: '#a66314', 'stroke-width': 2.5
+  }));
+  nodes.push(svgEl('circle', {
+    cx: ix, cy: yOf(insp.ppfCorpus), r: 5.5,
+    fill: '#fffef9', stroke: '#2f5746', 'stroke-width': 2.5
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = computeComparison(state);
+  state = res.config;
+
+  // Winner pill
+  const pill = el('winnerPill');
+  pill.dataset.winner = res.winner;
+  if (res.winner === 'nps') {
+    pill.textContent = t.winnerNps.replace('{diff}', formatCompactINR(res.corpusDiff));
+  } else if (res.winner === 'ppf') {
+    pill.textContent = t.winnerPpf.replace('{diff}', formatCompactINR(-res.corpusDiff));
+  } else {
+    pill.textContent = t.winnerTie;
+  }
+
+  // Hero cards
+  const fin = res.finalPoint;
+  el('ppfMaturity').textContent = formatINR(fin.ppfCorpus);
+  el('ppfSub').textContent = t.ppfSub.replace('{lakhs}', formatCompactINR(fin.ppfCorpus));
+  el('ppfTaxYear').textContent = t.ppfTaxSaved.replace('{amt}', formatINR(res.ppfAnnualTaxSaved));
+
+  el('npsCardTitle').textContent = t.npsCardTitle.replace('{rate}', state.npsRate.toFixed(1));
+  el('npsMaturity').textContent = formatINR(fin.npsCorpus);
+  el('npsSub').textContent = t.npsSub.replace('{lump}', formatCompactINR(fin.npsLumpSum60));
+  el('npsTaxYear').textContent = t.npsTaxSaved.replace('{amt}', formatINR(res.npsAnnualTaxSaved));
+
+  el('npsBreakdownLine').textContent = t.npsBreakdownLine
+    .replace('{lump}', formatCompactINR(fin.npsLumpSum60))
+    .replace('{annuity}', formatCompactINR(fin.npsAnnuity40))
+    .replace('{pension}', formatINR(fin.npsMonthlyPension));
+  el('taxEdgeLine').textContent = t.taxEdgeLine
+    .replace('{years}', String(state.years))
+    .replace('{ppfTax}', formatCompactINR(fin.ppfTaxSavedCum))
+    .replace('{npsTax}', formatCompactINR(fin.npsTaxSavedCum));
+
+  // Toggle buttons pressed states
+  for (const btn of document.querySelectorAll('[data-regime]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.regime === state.regime));
+  }
+  for (const btn of document.querySelectorAll('[data-slab]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.slab) === state.slabPct));
+  }
+  for (const btn of document.querySelectorAll('[data-emp]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.emp) === state.empPct));
+  }
+  for (const btn of document.querySelectorAll('[data-years]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.years) === state.years));
+  }
+  for (const btn of document.querySelectorAll('[data-used80c]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.used80c) === state.used80C));
+  }
+  for (const btn of document.querySelectorAll('[data-annuity]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.annuity) === state.annuityRate));
+  }
+  for (const btn of document.querySelectorAll('[data-cess]')) {
+    btn.setAttribute('aria-pressed', String((btn.dataset.cess === '1') === state.includeCess));
+  }
+
+  // Numeric inputs sync
+  if (document.activeElement !== el('ownContrib')) el('ownContrib').value = String(state.ownContrib);
+  el('ownRange').value = String(Math.min(300000, state.ownContrib));
+  if (res.ppfExcessIgnored > 0) {
+    el('ppfCapNote').textContent = t.ppfCapNote
+      .replace('{ppf}', formatINR(res.ppfAnnualDeposit))
+      .replace('{excess}', formatINR(res.ppfExcessIgnored));
+  } else {
+    el('ppfCapNote').textContent = t.ppfWithinCap;
+  }
+
+  if (document.activeElement !== el('basicDa')) el('basicDa').value = String(state.basicDa);
+  el('empContribNote').textContent = t.empContribNote
+    .replace('{amt}', formatINR(res.npsEmpDeposit))
+    .replace('{pct}', String(state.empPct))
+    .replace('{ded}', formatINR(res.npsEmp80CCD2));
+
+  if (document.activeElement !== el('npsRate')) el('npsRate').value = state.npsRate.toFixed(1);
+
+  // Inspector & breakdown
+  const inspInput = el('inspectYear');
+  inspInput.max = String(state.years);
+  inspInput.value = String(state.inspectYear);
+  el('inspectYearVal').textContent = t.inspectYearVal.replace('{y}', String(state.inspectYear));
+
+  const insp = res.inspectedPoint;
+  el('bdPpf').textContent = formatCompactINR(insp.ppfCorpus);
+  el('bdNps60').textContent = formatCompactINR(insp.npsLumpSum60);
+  el('bdNps40').textContent = formatCompactINR(insp.npsAnnuity40);
+  el('bdTaxDiff').textContent = formatCompactINR(insp.ppfTaxSavedCum) + ' / ' + formatCompactINR(insp.npsTaxSavedCum);
+
+  renderChart(res);
+}
+
+function updateState(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+for (const btn of document.querySelectorAll('[data-regime]')) {
+  btn.onclick = () => updateState({ regime: btn.dataset.regime });
+}
+for (const btn of document.querySelectorAll('[data-slab]')) {
+  btn.onclick = () => updateState({ slabPct: Number(btn.dataset.slab) });
+}
+for (const btn of document.querySelectorAll('[data-emp]')) {
+  btn.onclick = () => updateState({ empPct: Number(btn.dataset.emp) });
+}
+for (const btn of document.querySelectorAll('[data-years]')) {
+  btn.onclick = () => {
+    const nextY = Number(btn.dataset.years);
+    updateState({ years: nextY, inspectYear: nextY });
+  };
+}
+for (const btn of document.querySelectorAll('[data-used80c]')) {
+  btn.onclick = () => updateState({ used80C: Number(btn.dataset.used80c) });
+}
+for (const btn of document.querySelectorAll('[data-annuity]')) {
+  btn.onclick = () => updateState({ annuityRate: Number(btn.dataset.annuity) });
+}
+for (const btn of document.querySelectorAll('[data-cess]')) {
+  btn.onclick = () => updateState({ includeCess: btn.dataset.cess === '1' });
+}
+
+el('ownDown').onclick = () => updateState({ ownContrib: state.ownContrib - 10000 });
+el('ownUp').onclick = () => updateState({ ownContrib: state.ownContrib + 10000 });
+el('ownContrib').oninput = () => {
+  const v = Number(el('ownContrib').value);
+  if (Number.isFinite(v) && v >= 5000) updateState({ ownContrib: v });
+};
+el('ownContrib').onblur = () => { el('ownContrib').value = String(state.ownContrib); };
+el('ownRange').oninput = () => updateState({ ownContrib: Number(el('ownRange').value) });
+
+el('basicDown').onclick = () => updateState({ basicDa: state.basicDa - 100000 });
+el('basicUp').onclick = () => updateState({ basicDa: state.basicDa + 100000 });
+el('basicDa').oninput = () => {
+  const v = Number(el('basicDa').value);
+  if (Number.isFinite(v) && v >= 200000) updateState({ basicDa: v });
+};
+el('basicDa').onblur = () => { el('basicDa').value = String(state.basicDa); };
+
+el('npsRateDown').onclick = () => updateState({ npsRate: state.npsRate - 0.5 });
+el('npsRateUp').onclick = () => updateState({ npsRate: state.npsRate + 0.5 });
+el('npsRate').oninput = () => {
+  const v = Number(el('npsRate').value);
+  if (Number.isFinite(v) && v >= 6) updateState({ npsRate: v });
+};
+el('npsRate').onblur = () => { el('npsRate').value = state.npsRate.toFixed(1); };
+
+el('inspectYear').oninput = () => updateState({ inspectYear: Number(el('inspectYear').value) });
+
+function scrubSvg(clientX) {
+  const svg = el('growthSvg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const svgX = ((clientX - rect.left) / rect.width) * 640;
+  const frac = Math.max(0, Math.min(1, (svgX - 62) / (640 - 62 - 20)));
+  const yr = Math.max(1, Math.min(state.years, Math.round(frac * state.years)));
+  updateState({ inspectYear: yr });
+}
+el('growthSvg').addEventListener('pointerdown', e => scrubSvg(e.clientX));
+
+el('share').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = computeComparison(state);
+  const fin = res.finalPoint;
+  const regimeLabel = state.regime === 'new' ? t.regimeNew : t.regimeOld;
+  const summary = t.summaryTemplate
+    .replace('{regime}', regimeLabel)
+    .replace('{slab}', String(state.slabPct))
+    .replace('{years}', String(state.years))
+    .replace('{own}', formatINR(state.ownContrib))
+    .replace('{emp}', formatINR(res.npsEmpDeposit))
+    .replace('{ppf}', formatCompactINR(fin.ppfCorpus))
+    .replace('{ppfTax}', formatINR(res.ppfAnnualTaxSaved))
+    .replace('{npsRate}', state.npsRate.toFixed(1))
+    .replace('{nps}', formatCompactINR(fin.npsCorpus))
+    .replace('{lump}', formatCompactINR(fin.npsLumpSum60))
+    .replace('{pension}', formatINR(fin.npsMonthlyPension))
+    .replace('{npsTax}', formatINR(res.npsAnnualTaxSaved));
+  const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+  const payload = url ? `${summary}\n${url}` : summary;
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(url ? { title: t.appTitle, text: summary, url } : { title: t.appTitle, text: summary });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(payload);
+      showToast(t.shareCopied);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = payload;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.shareCopied : t.shareFailed);
+  } catch {
+    showToast(t.shareFailed);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
