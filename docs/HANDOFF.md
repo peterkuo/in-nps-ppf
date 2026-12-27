@@ -45,3 +45,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs in-nps-ppf
 ## 已知限制與下一步
 - 本試算以年度期初複利、標準邊際稅級（含 4% Cess 可切換）與預設 6.0% 年金殖利率為基準，不含個人 HRA/LTA 等薪資細項與退休後各年度年金所得稅扣除。
 - 待 GH 發布員單線建倉與上線；未來由 `Beta` 轉正式版前須補跑 5 角色黑盒假人驗貨（Persona QA）並評估擴充全 18 語系 UI。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T02:46:31.358Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/in-nps-ppf（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/in-nps-ppf/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs in-nps-ppf --sync --queue` 投遞至 `webApps` 待合批收錄。
