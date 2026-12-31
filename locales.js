@@ -93,7 +93,8 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "summaryTemplate": "IN PPF vs NPS Tax Calc ({regime}, {slab}% slab, {years} yrs)\nOwn deposit: {own}/yr · Employer 80CCD(2): {emp}/yr\nPPF (7.1% EEE): {ppf} · Annual tax saved: {ppfTax}\nNPS ({npsRate}% Tier-I): {nps} (60% tax-free {lump}, 40% annuity ≈ {pension}/mo) · Annual tax saved: {npsTax}"
+    "summaryTemplate": "IN PPF vs NPS Tax Calc ({regime}, {slab}% slab, {years} yrs)\nOwn deposit: {own}/yr · Employer 80CCD(2): {emp}/yr\nPPF (7.1% EEE): {ppf} · Annual tax saved: {ppfTax}\nNPS ({npsRate}% Tier-I): {nps} (60% tax-free {lump}, 40% annuity ≈ {pension}/mo) · Annual tax saved: {npsTax}",
+    "shareApp": "Share this app"
   },
   "hi": {
     "name": "हिन्दी",
@@ -185,7 +186,8 @@ const messages = {
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
     "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
-    "summaryTemplate": "भारत PPF बनाम NPS कर तुलना ({regime}, {slab}% स्लैब, {years} वर्ष)\nस्वयं का निवेश: {own}/वर्ष · नियोक्ता 80CCD(2): {emp}/वर्ष\nPPF (7.1% EEE): {ppf} · वार्षिक कर बचत: {ppfTax}\nNPS ({npsRate}% टियर-I): {nps} (60% कर-मुक्त {lump}, 40% एन्युटी ≈ {pension}/माह) · वार्षिक कर बचत: {npsTax}"
+    "summaryTemplate": "भारत PPF बनाम NPS कर तुलना ({regime}, {slab}% स्लैब, {years} वर्ष)\nस्वयं का निवेश: {own}/वर्ष · नियोक्ता 80CCD(2): {emp}/वर्ष\nPPF (7.1% EEE): {ppf} · वार्षिक कर बचत: {ppfTax}\nNPS ({npsRate}% टियर-I): {nps} (60% कर-मुक्त {lump}, 40% एन्युटी ≈ {pension}/माह) · वार्षिक कर बचत: {npsTax}",
+    "shareApp": "यह ऐप शेयर करें"
   }
 };
 

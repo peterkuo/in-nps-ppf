@@ -880,6 +880,7 @@ dialog #language { min-height: 44px; max-width: 100%; margin-block: 8px; }
     <p data-text="fixedVersion"></p>
 
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
@@ -914,7 +915,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -1012,7 +1013,8 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "summaryTemplate": "IN PPF vs NPS Tax Calc ({regime}, {slab}% slab, {years} yrs)\nOwn deposit: {own}/yr · Employer 80CCD(2): {emp}/yr\nPPF (7.1% EEE): {ppf} · Annual tax saved: {ppfTax}\nNPS ({npsRate}% Tier-I): {nps} (60% tax-free {lump}, 40% annuity ≈ {pension}/mo) · Annual tax saved: {npsTax}"
+    "summaryTemplate": "IN PPF vs NPS Tax Calc ({regime}, {slab}% slab, {years} yrs)\nOwn deposit: {own}/yr · Employer 80CCD(2): {emp}/yr\nPPF (7.1% EEE): {ppf} · Annual tax saved: {ppfTax}\nNPS ({npsRate}% Tier-I): {nps} (60% tax-free {lump}, 40% annuity ≈ {pension}/mo) · Annual tax saved: {npsTax}",
+    "shareApp": "Share this app"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1104,7 +1106,8 @@ const messages = {
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
     "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
-    "summaryTemplate": "भारत PPF बनाम NPS कर तुलना ({regime}, {slab}% स्लैब, {years} वर्ष)\nस्वयं का निवेश: {own}/वर्ष · नियोक्ता 80CCD(2): {emp}/वर्ष\nPPF (7.1% EEE): {ppf} · वार्षिक कर बचत: {ppfTax}\nNPS ({npsRate}% टियर-I): {nps} (60% कर-मुक्त {lump}, 40% एन्युटी ≈ {pension}/माह) · वार्षिक कर बचत: {npsTax}"
+    "summaryTemplate": "भारत PPF बनाम NPS कर तुलना ({regime}, {slab}% स्लैब, {years} वर्ष)\nस्वयं का निवेश: {own}/वर्ष · नियोक्ता 80CCD(2): {emp}/वर्ष\nPPF (7.1% EEE): {ppf} · वार्षिक कर बचत: {ppfTax}\nNPS ({npsRate}% टियर-I): {nps} (60% कर-मुक्त {lump}, 40% एन्युटी ≈ {pension}/माह) · वार्षिक कर बचत: {npsTax}",
+    "shareApp": "यह ऐप शेयर करें"
   }
 };
 
@@ -10049,6 +10052,20 @@ function syncAmountRange(range, input, value) {
   range.max = String(Number((value + above * step).toFixed(8)));
   range.value = String(value);
 }
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>
