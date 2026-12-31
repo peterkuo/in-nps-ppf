@@ -400,3 +400,33 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('single-engine calculator-kit LAW_META, exact paise precision, and reviewDue guard', () => {
+  assert.equal(calc.LAW_META.region, 'IN');
+  assert.equal(calc.LAW_META.effectiveFrom, '2025-04-01');
+  assert.equal(calc.LAW_META.effectiveTo, '2027-03-31');
+  assert.equal(calc.LAW_META.reviewDue, '2027-04-01');
+  assert.equal(calc.LAW_META.timeZone, 'Asia/Kolkata');
+
+  const r150 = calc.computeComparison({ regime: 'new', ownContrib: 150000, years: 15, empPct: 0 });
+  assert.equal(r150.ppfMaturityPaise, 406820922);
+  assert.equal(r150.finalPoint.ppfCorpus, 4068209);
+  assert.equal(r150.series.length, 15);
+  assert.deepEqual(r150.series[14], r150.finalPoint);
+
+  const r100 = calc.computeComparison({ regime: 'new', ownContrib: 100000, years: 15, empPct: 0 });
+  assert.equal(r100.ppfMaturityPaise, 271213948);
+  assert.equal(r100.finalPoint.ppfCorpus, 2712139);
+
+  assert.equal(calc.checkReviewStatus(new Date('2027-03-31T18:00:00Z')).due, false);
+  assert.equal(calc.checkReviewStatus(new Date('2027-04-02T06:00:00Z')).due, true);
+  assert.equal(calc.evaluateRaw({
+    regime: 'new', slabPct: '30', ownContrib: '150000', empPct: '14',
+    basicDa: '1200000', years: '15', inspectYear: '15', npsRate: '10.0',
+    annuityRate: '6.0', used80C: '0', includeCess: true
+  }, { evaluationDate: '2027-04-01' }).actionsAllowed, false);
+
+  const desc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  assert.equal(desc.id, 'in-nps-ppf');
+  assert.equal(desc.privacy.share, 'none');
+});

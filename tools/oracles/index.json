@@ -1,0 +1,603 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "in-nps-ppf",
+  "cases": [
+    {
+      "id": "IN-PPF-150K-15Y-NEW-REGIME",
+      "kind": "normal",
+      "origin": "independent-reference-formula",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1:dea.gov.in",
+        "S2:incometaxindia.gov.in",
+        "docs/LAW-SPEC.md"
+      ],
+      "input": {
+        "regime": "new",
+        "slabPct": "30",
+        "ownContrib": "150000",
+        "empPct": "14",
+        "basicDa": "1200000",
+        "years": "15",
+        "inspectYear": "15",
+        "npsRate": "10.0",
+        "annuityRate": "6.0",
+        "used80C": "0",
+        "includeCess": true
+      },
+      "expected": {
+        "ppfAnnualDeposit": "150000",
+        "ppfExcessIgnored": "0",
+        "ppfDeductible": "0",
+        "ppfAnnualTaxSaved": "0",
+        "sec80Ccd1bCapInr": "0",
+        "sec80Ccd2CapPaise": "16800000",
+        "npsEmpDeposit": "168000",
+        "npsEmp80CCD2": "168000",
+        "npsAnnualTaxSaved": "52416",
+        "ppfMaturityPaise": "406820922",
+        "ppfCorpus": "4068209",
+        "npsCorpus": "11114014",
+        "npsLumpSum60": "6668408",
+        "npsAnnuity40": "4445606",
+        "npsMonthlyPension": "22228",
+        "winnerCode": "nps"
+      },
+      "derivation": [
+        "Exact rational FV factor for 7.1% over 15y beginning-of-year = ((1.071^15 - 1)/0.071)*1.071 = 27.121394801920...",
+        "150000 * 27.121394801920... = 4068209.220288 INR -> 406820922 paise, 4068209 integer INR (note: LAW-SPEC S4 prose wrote .04, a 0.18 INR hand-calc typo in FV factor 27.1213936 vs exact 27.1213948; flagged via audit.mjs submit)",
+        "New Regime: 80C = 0, 80CCD(1B) = 0, 80CCD(2) = 14% * 1200000 = 168000 INR; tax saved = round(168000 * 0.312) = 52416 INR",
+        "NPS annual deposit = 150000 + 168000 = 318000 INR at 10.0% for 15y -> 11114014 INR; 60% = 6668408, 40% = 4445606, monthly pension @ 6% = 22228 INR"
+      ]
+    },
+    {
+      "id": "IN-PPF-100K-15Y-EXACT",
+      "kind": "normal",
+      "origin": "independent-reference-formula",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1:dea.gov.in",
+        "docs/LAW-SPEC.md"
+      ],
+      "input": {
+        "regime": "new",
+        "slabPct": "20",
+        "ownContrib": "100000",
+        "empPct": "0",
+        "basicDa": "1000000",
+        "years": "15",
+        "inspectYear": "15",
+        "npsRate": "10.0",
+        "annuityRate": "6.0",
+        "used80C": "0",
+        "includeCess": false
+      },
+      "expected": {
+        "ppfAnnualDeposit": "100000",
+        "ppfMaturityPaise": "271213948",
+        "ppfCorpus": "2712139",
+        "inspPpfInvested": "1500000"
+      },
+      "derivation": [
+        "100000 * ((1.071^15 - 1)/0.071)*1.071 = 2712139.480192 INR -> 271213948 paise, 2712139 integer INR (note: LAW-SPEC S4 prose wrote .36, a 0.12 INR typo from same rounded factor 27.1213936; exact Section 3.3 formula yields 2712139.48)"
+      ]
+    },
+    {
+      "id": "IN-NPS-NEW-REGIME-10L-80CCD2-14",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S2:incometaxindia.gov.in",
+        "docs/LAW-SPEC.md"
+      ],
+      "input": {
+        "regime": "new",
+        "slabPct": "30",
+        "ownContrib": "150000",
+        "empPct": "14",
+        "basicDa": "1000000",
+        "years": "15",
+        "inspectYear": "15",
+        "npsRate": "10.0",
+        "annuityRate": "6.0",
+        "used80C": "0",
+        "includeCess": true
+      },
+      "expected": {
+        "sec80Ccd1bCapInr": "0",
+        "sec80Ccd2CapPaise": "14000000",
+        "npsEmp80CCD2": "140000",
+        "npsOwn80CCD1B": "0",
+        "ppfDeductible": "0",
+        "npsAnnualTaxSaved": "43680"
+      },
+      "derivation": [
+        "New Regime (FY 2025-26 / 2026-27): Basic+DA = 1000000 -> Sec 80CCD(2) cap = 14% = 140000.00 INR (14000000 paise); Sec 80CCD(1B) = 0",
+        "Annual tax saved = 140000 * 31.2% = 43680 INR"
+      ]
+    },
+    {
+      "id": "IN-NPS-OLD-REGIME-10L-80CCD2-10-1B-50K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S2:incometaxindia.gov.in",
+        "docs/LAW-SPEC.md"
+      ],
+      "input": {
+        "regime": "old",
+        "slabPct": "30",
+        "ownContrib": "200000",
+        "empPct": "14",
+        "basicDa": "1000000",
+        "years": "15",
+        "inspectYear": "15",
+        "npsRate": "10.0",
+        "annuityRate": "6.0",
+        "used80C": "0",
+        "includeCess": true
+      },
+      "expected": {
+        "sec80Ccd1bCapInr": "50000",
+        "sec80Ccd2CapPaise": "10000000",
+        "ppfAnnualDeposit": "150000",
+        "ppfExcessIgnored": "50000",
+        "ppfDeductible": "150000",
+        "npsOwn80CCD1": "150000",
+        "npsOwn80CCD1B": "50000",
+        "npsEmpDeposit": "140000",
+        "npsEmp80CCD2": "100000",
+        "npsDeductible": "300000",
+        "npsAnnualTaxSaved": "93600"
+      },
+      "derivation": [
+        "Old Regime private: Basic+DA = 1000000 -> Sec 80CCD(2) cap = 10% = 100000.00 INR even when employer contributes 14% (140000)",
+        "Own 200000 -> 150000 u/s 80CCD(1) + 50000 u/s 80CCD(1B) -> total NPS deductible = 300000 INR -> tax saved = 300000 * 31.2% = 93600 INR"
+      ]
+    },
+    {
+      "id": "IN-PPF-EXCESS-200K-CAPPED-150K",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1:dea.gov.in",
+        "docs/LAW-SPEC.md"
+      ],
+      "input": {
+        "regime": "old",
+        "slabPct": "30",
+        "ownContrib": "200000",
+        "empPct": "0",
+        "basicDa": "1000000",
+        "years": "15",
+        "inspectYear": "15",
+        "npsRate": "10.0",
+        "annuityRate": "6.0",
+        "used80C": "0",
+        "includeCess": false
+      },
+      "expected": {
+        "ppfAnnualDeposit": "150000",
+        "ppfExcessIgnored": "50000",
+        "ppfCorpus": "4068209",
+        "ppfAnnualTaxSaved": "45000"
+      },
+      "derivation": [
+        "PPF statutory annual cap = 150000 INR; deposit of 200000 yields ppfAnnualDeposit = 150000, ppfExcessIgnored = 50000",
+        "At 30% slab without cess, PPF tax saved = 150000 * 0.30 = 45000 INR"
+      ]
+    },
+    {
+      "id": "IN-OLD-REGIME-80C-FULL-1B-ONLY",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S2:incometaxindia.gov.in",
+        "in-nps-ppf/tools/verify.mjs"
+      ],
+      "input": {
+        "regime": "old",
+        "slabPct": "20",
+        "ownContrib": "150000",
+        "empPct": "0",
+        "basicDa": "1000000",
+        "years": "15",
+        "inspectYear": "15",
+        "npsRate": "10.0",
+        "annuityRate": "6.0",
+        "used80C": "150000",
+        "includeCess": false
+      },
+      "expected": {
+        "ppfDeductible": "0",
+        "ppfAnnualTaxSaved": "0",
+        "npsOwn80CCD1": "0",
+        "npsOwn80CCD1B": "50000",
+        "npsAnnualTaxSaved": "10000"
+      },
+      "derivation": [
+        "With used80C = 150000, remaining 80C = 0 -> PPF deduction = 0, NPS 80CCD(1) = 0",
+        "Exclusive Sec 80CCD(1B) still allows 50000 INR -> at 20% slab (no cess), tax saved = 10000 INR"
+      ]
+    },
+    {
+      "id": "IN-PPF-EXCEEDS-NPS-LOW-RETURN",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1:dea.gov.in"
+      ],
+      "input": {
+        "regime": "new",
+        "slabPct": "10",
+        "ownContrib": "150000",
+        "empPct": "0",
+        "basicDa": "500000",
+        "years": "15",
+        "inspectYear": "1",
+        "npsRate": "6.0",
+        "annuityRate": "6.0",
+        "used80C": "0",
+        "includeCess": true
+      },
+      "expected": {
+        "ppfCorpus": "4068209",
+        "npsCorpus": "3700879",
+        "winnerCode": "ppf",
+        "inspPpfCorpus": "160650",
+        "inspNpsCorpus": "159000"
+      },
+      "derivation": [
+        "At 0% employer NPS and 6.0% NPS return vs fixed 7.1% PPF, PPF wins after 15 years (4068209 vs 3700879)",
+        "Year 1 spot check: PPF = 150000 * 1.071 = 160650; NPS = 150000 * 1.06 = 159000"
+      ]
+    },
+    {
+      "id": "IN-PPF-30Y-BLOCK-EXTENSION",
+      "kind": "boundary",
+      "origin": "independent-reference-formula",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1:dea.gov.in"
+      ],
+      "input": {
+        "regime": "new",
+        "slabPct": "30",
+        "ownContrib": "150000",
+        "empPct": "0",
+        "basicDa": "1000000",
+        "years": "30",
+        "inspectYear": "30",
+        "npsRate": "10.0",
+        "annuityRate": "6.0",
+        "used80C": "0",
+        "includeCess": true
+      },
+      "expected": {
+        "ppfMaturityPaise": "1545091059",
+        "ppfCorpus": "15450911",
+        "inspPpfInvested": "4500000",
+        "inspPpfCorpus": "15450911"
+      },
+      "derivation": [
+        "30y (15y + three 5y block extensions) @ 7.1% p.a. beginning-of-year: exact rational = 1545091059 paise (15450911 INR), invested = 4500000 INR"
+      ]
+    },
+    {
+      "id": "IN-PPF-50Y-UPPER-HORIZON-BOUNDARY",
+      "kind": "boundary",
+      "origin": "independent-reference-formula",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2027-03-31",
+      "sourceRefs": [
+        "S1:dea.gov.in",
+        "docs/LAW-SPEC.md"
+      ],
+      "input": {
+        "regime": "new",
+        "slabPct": "0",
+        "ownContrib": "150000",
+        "empPct": "0",
+        "basicDa": "0",
+        "years": "50",
+        "inspectYear": "50",
+        "npsRate": "14.0",
+        "annuityRate": "9.0",
+        "used80C": "0",
+        "includeCess": false
+      },
+      "expected": {
+        "ppfMaturityPaise": "6757598794",
+        "ppfCorpus": "67575988",
+        "sec80Ccd2CapPaise": "0",
+        "ppfAnnualTaxSaved": "0",
+        "npsAnnualTaxSaved": "0"
+      },
+      "derivation": [
+        "50y max LAW-SPEC horizon on last active rule window day 2027-03-31: exact rational = 6757598794 paise (67575988 INR)"
+      ]
+    },
+    {
+      "id": "IN-PPF-500-MIN-STATUTORY-DEPOSIT",
+      "kind": "boundary",
+      "origin": "independent-reference-formula",
+      "ruleVersion": "in-nps-ppf-fy2025-27",
+      "evaluationDate": "2025-04-01",
+      "sourceRefs": [
+        "S1:dea.gov.in",
+        "docs/LAW-SPEC.md"
+      ],
+      "input": {
+        "regime": "old",
+        "slabPct": "5",
+        "ownContrib": "500",
+        "empPct": "0",
+        "basicDa": "0",
+        "years": "15",
+        "inspectYear": "15",
+        "npsRate": "7.1",
+        "annuityRate": "4.0",
+        "used80C": "0",
+        "includeCess": true
+      },
+      "expected": {
+        "ppfAnnualDeposit": "500",
+        "ppfMaturityPaise": "1356070",
+        "winnerCode": "tie",
+        "corpusDiff": "0"
+      },
+      "derivation": [
+        "PPF statutory minimum deposit = 500 INR on effectiveFrom 2025-04-01; with empPct=0 and npsRate=7.1%, PPF === NPS (tie, diff=0)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "IN-PPF-AMOUNT-001: Whole non-negative INR deposit up to 500,000 rejecting decimals, negatives, and malformed grouping",
+      "digits": 0,
+      "decimal": ".",
+      "allowGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "500000",
+      "grouped": [
+        "1,000",
+        null
+      ],
+      "extra": [
+        [
+          "500",
+          500
+        ],
+        [
+          "150000",
+          150000
+        ],
+        [
+          "150001",
+          150001
+        ],
+        [
+          "450000",
+          450000
+        ],
+        [
+          "500000",
+          500000
+        ],
+        [
+          "500001",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "1.5",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "ownContribField": {
+        "basis": "IN-PPF-FIELD-OWN-001: Invalid ownContrib retracts ppfCorpus and recovers cleanly",
+        "field": "ownContrib",
+        "outputId": "ppfCorpus",
+        "valid": [
+          "150000",
+          4068209
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "1,000",
+            null
+          ],
+          [
+            "500001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "100000",
+            2712139
+          ],
+          [
+            "150000",
+            4068209
+          ]
+        ]
+      },
+      "basicDaField": {
+        "basis": "IN-NPS-FIELD-BASICDA-001: Invalid basicDa retracts Sec 80CCD(2) cap and recovers cleanly",
+        "field": "basicDa",
+        "outputId": "sec80Ccd2CapPaise",
+        "valid": [
+          "1200000",
+          16800000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "10000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1000000",
+            14000000
+          ],
+          [
+            "1200000",
+            16800000
+          ]
+        ]
+      },
+      "inspectYearField": {
+        "basis": "IN-PPF-FIELD-INSPECTYR-001: Cross-field guard rejects inspectYear > years or <= 0",
+        "field": "inspectYear",
+        "outputId": "inspPpfCorpus",
+        "valid": [
+          "15",
+          4068209
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "16",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1",
+            160650
+          ],
+          [
+            "15",
+            4068209
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "ppfAnnualCapBoundary": {
+        "basis": "IN-PPF-CAP-150K-BOUNDARY: PPF annual interest/deposit capped strictly at INR 1,50,000",
+        "field": "ownContrib",
+        "outputId": "ppfAnnualDeposit",
+        "before": [
+          "149999",
+          149999
+        ],
+        "at": [
+          "150000",
+          150000
+        ],
+        "after": [
+          "150001",
+          150000
+        ]
+      },
+      "oldRegime80cBoundary": {
+        "basis": "IN-OLD-80C-REMAINING-BOUNDARY: Remaining Sec 80C drops from 1 to 0 at used80C=150,000",
+        "field": "used80C",
+        "outputId": "ppfDeductible",
+        "before": [
+          {
+            "regime": "old",
+            "used80C": "149999",
+            "ownContrib": "150000"
+          },
+          1
+        ],
+        "at": [
+          {
+            "regime": "old",
+            "used80C": "150000",
+            "ownContrib": "150000"
+          },
+          0
+        ],
+        "after": [
+          {
+            "regime": "old",
+            "used80C": "0",
+            "ownContrib": "150000"
+          },
+          150000
+        ]
+      },
+      "ruleSetActiveWindowBoundary": {
+        "basis": "IN-LAW-WINDOW-2027-04-01: Half-open active rule window rejects evaluationDate >= 2027-04-01",
+        "field": "evaluationDate",
+        "outputId": "ppfCorpus",
+        "before": [
+          {
+            "evaluationDate": "2027-03-30"
+          },
+          4068209
+        ],
+        "at": [
+          {
+            "evaluationDate": "2027-03-31"
+          },
+          4068209
+        ],
+        "after": [
+          {
+            "evaluationDate": "2027-04-01"
+          },
+          null
+        ]
+      }
+    }
+  }
+}

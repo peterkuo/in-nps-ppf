@@ -1,8 +1,9 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'in-nps-ppf.language';
-const stateKey = 'in-nps-ppf.state.v1';
+const storageKey = STORAGE_KEYS.language;
+const stateKeyV1 = STORAGE_KEYS.stateV1;
+const stateKeyV2 = STORAGE_KEYS.stateV2;
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
@@ -10,7 +11,7 @@ const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
 const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 2,
   regime: 'new',
   slabPct: 30,
   ownContrib: 150000,
@@ -24,9 +25,20 @@ const DEFAULT_STATE = Object.freeze({
   inspectYear: 15
 });
 
+let preserveExternalV2 = false;
 let state = loadState();
 let lastUndoSnapshot = null;
 let toastTimer = 0;
+
+function isValidPersistedV2(parsed) {
+  return Boolean(
+    parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+    parsed.schemaVersion === 2 &&
+    (parsed.regime === 'new' || parsed.regime === 'old') &&
+    Number.isFinite(Number(parsed.ownContrib)) &&
+    Number(parsed.ownContrib) >= 5000 && Number(parsed.ownContrib) <= 500000
+  );
+}
 
 function showToast(message, options = {}) {
   if (!toast || !toastText) return;
@@ -56,11 +68,39 @@ function showToast(message, options = {}) {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
+    const rawV2 = localStorage.getItem(stateKeyV2);
+    if (rawV2 !== null) {
+      let parsedV2;
+      try {
+        parsedV2 = JSON.parse(rawV2);
+      } catch {
+        // Preserve corrupt v2 record untouched instead of overwriting from v1.
+        preserveExternalV2 = true;
+        return normalizeConfig(DEFAULT_STATE);
+      }
+      if (parsedV2 && typeof parsedV2.schemaVersion === 'number' && parsedV2.schemaVersion > 2) {
+        preserveExternalV2 = true;
+        return normalizeConfig(DEFAULT_STATE);
+      }
+      if (isValidPersistedV2(parsedV2)) {
+        return normalizeConfig(parsedV2);
+      }
+      preserveExternalV2 = true;
+      return normalizeConfig(DEFAULT_STATE);
+    }
+
+    const rawV1 = localStorage.getItem(stateKeyV1);
+    if (!rawV1) return normalizeConfig(DEFAULT_STATE);
+    const parsedV1 = JSON.parse(rawV1);
+    if (!parsedV1 || typeof parsedV1 !== 'object' || Array.isArray(parsedV1)) {
+      return normalizeConfig(DEFAULT_STATE);
+    }
+    const migrated = normalizeConfig(parsedV1);
+    const serialized = JSON.stringify({ ...migrated, schemaVersion: 2 });
+    if (localStorage.getItem(stateKeyV2) === null) {
+      localStorage.setItem(stateKeyV2, serialized);
+    }
+    return migrated;
   } catch {
     return normalizeConfig(DEFAULT_STATE);
   }
@@ -68,7 +108,10 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    if (preserveExternalV2) return;
+    localStorage.setItem(stateKeyV2, JSON.stringify({ ...state, schemaVersion: 2 }));
+    // Maintain lossless v1 mirror for safe rollback to pre-calculator-kit releases.
+    localStorage.setItem(stateKeyV1, JSON.stringify({ ...state, schemaVersion: 1 }));
   } catch {
     // Ignore storage quota or private browsing restrictions cleanly.
   }
@@ -190,7 +233,6 @@ function renderChart(result) {
     }, 'Y' + yr));
   }
 
-  const ptsPpf = ['0,' + yOf(0).toFixed(1).replace(/^/, xOf(0).toFixed(1) + ',').replace(/^([^,]+,[^,]+),.*$/, '$1')];
   const ppfPoints = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
   const npsPoints = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
   const nps60Points = [`${xOf(0).toFixed(1)},${yOf(0).toFixed(1)}`];
@@ -201,7 +243,6 @@ function renderChart(result) {
     npsPoints.push(`${x},${yOf(pt.npsCorpus).toFixed(1)}`);
     nps60Points.push(`${x},${yOf(pt.npsLumpSum60).toFixed(1)}`);
   }
-  void ptsPpf;
 
   // NPS 60% tax-free dashed curve
   nodes.push(svgEl('polyline', {
@@ -246,6 +287,19 @@ function render() {
   const t = messages[code];
   const res = computeComparison(state);
   state = res.config;
+
+  // R130/R196 non-blocking law reviewDue banner (uses LAW_META.reviewDue in Asia/Kolkata)
+  const reviewBanner = el('reviewNotice');
+  if (reviewBanner) {
+    const review = res.reviewNotice || checkReviewStatus();
+    if (review && review.due) {
+      reviewBanner.textContent = t.reviewDueNotice.replace('{date}', LAW_META.effectiveTo || LAW_META.reviewDue);
+      reviewBanner.hidden = false;
+    } else {
+      reviewBanner.hidden = true;
+      reviewBanner.textContent = '';
+    }
+  }
 
   // Winner pill
   const pill = el('winnerPill');
@@ -303,7 +357,7 @@ function render() {
 
   // Numeric inputs sync
   if (document.activeElement !== el('ownContrib')) el('ownContrib').value = String(state.ownContrib);
-  el('ownRange').value = String(Math.min(300000, state.ownContrib));
+  syncAmountRange(el('ownRange'), document.getElementById('ownContrib'), state.ownContrib);
   if (res.ppfExcessIgnored > 0) {
     el('ppfCapNote').textContent = t.ppfCapNote
       .replace('{ppf}', formatINR(res.ppfAnnualDeposit))
@@ -499,3 +553,19 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+// Use the existing input domain. Anchor the native step grid at the accepted
+// amount so a keyboard step and its reverse preserve any fractional offset.
+function syncAmountRange(range, input, value) {
+  const low = Number(input.min);
+  const high = Number(input.max);
+  const step = Number(range.step);
+  const valid = Number.isFinite(value) && value >= low && value <= high;
+  range.disabled = !valid;
+  if (!valid) return;
+  const below = Math.floor((value - low) / step + 1e-8);
+  const above = Math.floor((high - value) / step + 1e-8);
+  range.min = String(Number((value - below * step).toFixed(8)));
+  range.max = String(Number((value + above * step).toFixed(8)));
+  range.value = String(value);
+}

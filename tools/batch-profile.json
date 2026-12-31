@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "IN-PPF-AMOUNT-001: Whole non-negative INR deposit up to 500,000 rejecting decimals, negatives, and malformed grouping",
+      "regional": true
+    },
+    "ownContribField": {
+      "kind": "field",
+      "basis": "IN-PPF-FIELD-OWN-001: Invalid ownContrib retracts ppfCorpus and recovers cleanly",
+      "regional": true
+    },
+    "basicDaField": {
+      "kind": "field",
+      "basis": "IN-NPS-FIELD-BASICDA-001: Invalid basicDa retracts Sec 80CCD(2) cap and recovers cleanly",
+      "regional": true
+    },
+    "inspectYearField": {
+      "kind": "field",
+      "basis": "IN-PPF-FIELD-INSPECTYR-001: Cross-field guard rejects inspectYear > years or <= 0",
+      "regional": true
+    },
+    "ppfAnnualCapBoundary": {
+      "kind": "boundary",
+      "basis": "IN-PPF-CAP-150K-BOUNDARY: PPF annual interest/deposit capped strictly at INR 1,50,000",
+      "regional": true
+    },
+    "oldRegime80cBoundary": {
+      "kind": "boundary",
+      "basis": "IN-OLD-80C-REMAINING-BOUNDARY: Remaining Sec 80C drops from 1 to 0 at used80C=150,000",
+      "regional": true
+    },
+    "ruleSetActiveWindowBoundary": {
+      "kind": "boundary",
+      "basis": "IN-LAW-WINDOW-2027-04-01: Half-open active rule window rejects evaluationDate >= 2027-04-01",
+      "regional": true
+    }
+  }
+}

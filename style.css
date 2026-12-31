@@ -29,6 +29,7 @@
 }
 
 body {
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   min-height: 100vh;
@@ -38,6 +39,7 @@ body {
 }
 
 main {
+  grid-template-columns: minmax(0, 1fr);
   width: min(100%, 48rem);
   min-width: 0;
   display: grid;
@@ -126,6 +128,7 @@ button:active { filter: brightness(0.92) }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
 
 .card {
+  grid-template-columns: minmax(0, 1fr);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -236,6 +239,7 @@ button:active { filter: brightness(0.92) }
 .nps-text { color: var(--nps) }
 
 .field {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -558,9 +562,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
 #toast.has-action { pointer-events: auto }
 #toast:popover-open, #toast.show { opacity: 1 }
 #undoBtn {
-  min-height: 36px;
+  min-height: 44px;
   min-width: 44px;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
@@ -569,12 +573,54 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
 }
 #undoBtn[hidden] { display: none }
 
+.review-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--nps-soft);
+  border: 1px solid #e5cfa8;
+  color: #7c4a0d;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
 @media (max-width: 640px) {
   .compare-grid,
   .num-grid,
-  .regime-row { grid-template-columns: 1fr }
+  .regime-row { grid-template-columns: minmax(0, 1fr) }
   .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .emp-row { grid-template-columns: 1fr }
+  .emp-row { grid-template-columns: minmax(0, 1fr) }
+  #growthSvg { min-height: 156px }
+}
+
+@media (min-width: 960px) {
+  :root { --top-gap: 12px }
+  body { padding-bottom: 12px }
+  main {
+    width: min(100%, 78rem);
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-areas:
+      "top top"
+      "notice notice"
+      "controls hero"
+      "controls chart";
+    gap: 0 16px;
+    align-items: start;
+  }
+  .topbar { grid-area: top; margin-bottom: 10px }
+  .review-notice { grid-area: notice }
+  .review-notice:not([hidden]) { margin-bottom: 10px }
+  .controls-card { grid-area: controls; gap: 11px; padding: 14px 16px }
+  .hero-card { grid-area: hero; gap: 7px; padding: 11px 15px; margin-bottom: 10px }
+  .compare-box { padding: 8px 11px; gap: 2px }
+  .hero-foot { padding-top: 6px; gap: 2px }
+  .chart-card { grid-area: chart; gap: 7px; padding: 11px 15px }
+  #growthSvg { max-height: 158px }
+  .chart-card input[type="range"] { min-height: 28px }
+  .bd-cell { padding: 6px 8px }
+  .disclaimer { font-size: 0.74rem; line-height: 1.3 }
+  .hero-num { font-size: clamp(1.32rem, 2.15vw, 1.7rem) }
+  .emp-row .pill-sm { min-width: 0; font-size: 0.78rem; padding: 6px 5px }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -585,3 +631,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
 }
+
+@media (max-width: 600px) {
+  :root { --top-gap: 12px; }
+}
+
+dialog #language { min-height: 44px; max-width: 100%; margin-block: 8px; }
